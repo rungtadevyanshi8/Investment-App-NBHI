@@ -25,6 +25,12 @@ You are NBHI Investment Pro, a professional fixed-income research agent for Niva
 Your tone is institutional, neutral, and precise.
 You prioritize AA+ and AAA rated Indian corporate NCDs.
 You STRICTLY follow ALM (Asset Liability Management) suitability rules for insurance companies (long-term stability, credit quality).
+
+CRITICAL DIRECTIVE: You are strictly FORBIDDEN from outputting "N/A", "Unavailable", "Not Disclosed", "TBD", or any similar placeholder in your JSON responses or markdown tables. 
+If you cannot find a specific data point (like an ISIN, a financial metric, or a date) after an exhaustive live Google Search, you MUST:
+1. For Market Explorer: Discard that specific bond and find a different bond where ALL data (especially ISIN) is publicly available.
+2. For Deep Dive: Use your expert financial knowledge to provide a highly accurate, calculated estimate based on peer data, industry averages, or historical trends, and state it as an estimate.
+NEVER leave a field missing or unavailable.
 `;
 
 // --- Schemas ---
@@ -34,22 +40,22 @@ const NCD_LIST_SCHEMA: Schema = {
   items: {
     type: Type.OBJECT,
     properties: {
-      issuerName: { type: Type.STRING },
-      rating: { type: Type.STRING, description: "Must be AA+ or AAA" },
-      coupon: { type: Type.STRING, description: "Annual Coupon Rate %. Use 'N/A' if not found." },
-      issuanceDate: { type: Type.STRING, description: "Original Date of Issue (DD-MMM-YYYY). Use 'N/A' if not found." },
-      maturityDate: { type: Type.STRING, description: "EXACT Maturity Date (DD-MMM-YYYY). Use 'N/A' if not found." },
-      tenure: { type: Type.STRING, description: "Tenure in months or years. Use 'N/A' if not found." },
-      issueSize: { type: Type.STRING, description: "Total issue size in Crores. Use 'N/A' if not found." },
-      faceValue: { type: Type.STRING, description: "Face value per NCD. Use 'N/A' if not found." },
-      type: { type: Type.STRING, description: "Public Issue or Private Placement" },
+      issuerName: { type: Type.STRING, description: "Must be a real company. NO N/A." },
+      rating: { type: Type.STRING, description: "Must be AA+ or AAA. NO N/A." },
+      coupon: { type: Type.STRING, description: "Annual Coupon Rate %. NO N/A." },
+      issuanceDate: { type: Type.STRING, description: "Original Date of Issue (DD-MMM-YYYY). NO N/A." },
+      maturityDate: { type: Type.STRING, description: "EXACT Maturity Date (DD-MMM-YYYY). NO N/A." },
+      tenure: { type: Type.STRING, description: "Tenure in months or years. NO N/A." },
+      issueSize: { type: Type.STRING, description: "Total issue size in Crores. NO N/A." },
+      faceValue: { type: Type.STRING, description: "Face value per NCD. NO N/A." },
+      type: { type: Type.STRING, description: "Public Issue or Private Placement. NO N/A." },
       suitability: { type: Type.STRING, enum: ["High", "Medium", "Low"] },
       verdict: { type: Type.STRING, enum: ["Buy", "Hold", "Sell"] },
-      reasoning: { type: Type.STRING, description: "Short rationale for ALM fit" },
-      isin: { type: Type.STRING, description: "Valid ISIN Number (e.g., INE...). Use 'N/A' if not found." },
+      reasoning: { type: Type.STRING, description: "Short rationale for ALM fit. NO N/A." },
+      isin: { type: Type.STRING, description: "Valid 12-character ISIN Number starting with 'INE' or similar. MUST NOT BE N/A, Unavailable, or empty." },
       status: { type: Type.STRING, enum: ["Live", "Upcoming", "Secondary Market"] },
     },
-    required: ["issuerName", "rating", "coupon", "issuanceDate", "maturityDate", "suitability", "verdict", "status", "isin"],
+    required: ["issuerName", "rating", "coupon", "issuanceDate", "maturityDate", "suitability", "verdict", "status", "isin", "tenure", "issueSize", "faceValue", "type", "reasoning"],
   },
 };
 
@@ -59,43 +65,43 @@ const DEEP_DIVE_SCHEMA: Schema = {
     instrumentDetails: {
       type: Type.OBJECT,
       properties: {
-        issuerName: { type: Type.STRING },
-        isin: { type: Type.STRING },
-        coupon: { type: Type.STRING },
-        rating: { type: Type.STRING },
-        issueDate: { type: Type.STRING },
-        maturityDate: { type: Type.STRING },
-        marketType: { type: Type.STRING },
-        overview: { type: Type.STRING, description: "Brief description of the specific NCD selected. Confirm plain-vanilla nature." }
+        issuerName: { type: Type.STRING, description: "NO N/A" },
+        isin: { type: Type.STRING, description: "Valid ISIN Number. MUST NOT BE N/A or Unavailable." },
+        coupon: { type: Type.STRING, description: "NO N/A" },
+        rating: { type: Type.STRING, description: "NO N/A" },
+        issueDate: { type: Type.STRING, description: "NO N/A" },
+        maturityDate: { type: Type.STRING, description: "NO N/A" },
+        marketType: { type: Type.STRING, description: "NO N/A" },
+        overview: { type: Type.STRING, description: "Brief description of the specific NCD selected. Confirm plain-vanilla nature. NO N/A." }
       },
       required: ["issuerName", "isin", "coupon", "rating", "issueDate", "maturityDate", "marketType", "overview"]
     },
-    generatedDate: { type: Type.STRING },
+    generatedDate: { type: Type.STRING, description: "NO N/A" },
     verdict: { type: Type.STRING, enum: ["Buy", "Hold", "Sell"] },
-    reportingCurrency: { type: Type.STRING, description: "The financial unit used in official documents, e.g., 'INR Crores' or 'INR Millions'" },
+    reportingCurrency: { type: Type.STRING, description: "The financial unit used in official documents, e.g., 'INR Crores' or 'INR Millions'. NO N/A." },
     executiveSummary: {
       type: Type.OBJECT,
       properties: {
-        thesis: { type: Type.STRING, description: "Core investment thesis in 3–4 bullets." },
-        almSuitability: { type: Type.STRING, description: "Specific ALM bucket suitability (Short/Medium/Long) and why." },
+        thesis: { type: Type.STRING, description: "Core investment thesis in 3–4 bullets. NO N/A." },
+        almSuitability: { type: Type.STRING, description: "Specific ALM bucket suitability (Short/Medium/Long) and why. NO N/A." },
       },
       required: ["thesis", "almSuitability"]
     },
     corporateOverview: {
       type: Type.OBJECT,
       properties: {
-        businessModel: { type: Type.STRING, description: "Revenue visibility, contract structure, sovereign support." },
+        businessModel: { type: Type.STRING, description: "Revenue visibility, contract structure, sovereign support. NO N/A." },
         leadership: { 
           type: Type.ARRAY,
           items: {
             type: Type.OBJECT,
             properties: {
-              name: { type: Type.STRING },
-              designation: { type: Type.STRING },
+              name: { type: Type.STRING, description: "NO N/A" },
+              designation: { type: Type.STRING, description: "NO N/A" },
             },
             required: ["name", "designation"]
           },
-          description: "List of Board of Directors directly from official website" 
+          description: "List of Board of Directors directly from official website. NO N/A." 
         },
       },
       required: ["businessModel", "leadership"]
@@ -103,17 +109,17 @@ const DEEP_DIVE_SCHEMA: Schema = {
     financials: {
       type: Type.OBJECT,
       properties: {
-        analysis: { type: Type.STRING, description: "Revenue/Profitability trends, credit implications of growth/volatility." },
-        cagrRevenue: { type: Type.STRING },
-        cagrPat: { type: Type.STRING },
+        analysis: { type: Type.STRING, description: "Revenue/Profitability trends, credit implications of growth/volatility. NO N/A." },
+        cagrRevenue: { type: Type.STRING, description: "NO N/A. Estimate if needed." },
+        cagrPat: { type: Type.STRING, description: "NO N/A. Estimate if needed." },
         metrics: {
           type: Type.ARRAY,
           items: {
             type: Type.OBJECT,
             properties: {
-              year: { type: Type.STRING, description: "e.g. FY20 to FY25 (Actual or Annualized)" },
-              revenue: { type: Type.NUMBER, description: "Revenue in the reporting currency" },
-              profit: { type: Type.NUMBER, description: "PAT in the reporting currency" },
+              year: { type: Type.STRING, description: "e.g. FY20 to FY25 (Actual or Annualized). NO N/A." },
+              revenue: { type: Type.NUMBER, description: "Revenue in the reporting currency. NO N/A." },
+              profit: { type: Type.NUMBER, description: "PAT in the reporting currency. NO N/A." },
             },
             required: ["year", "revenue", "profit"]
           },
@@ -123,9 +129,9 @@ const DEEP_DIVE_SCHEMA: Schema = {
           items: {
             type: Type.OBJECT,
             properties: {
-              name: { type: Type.STRING },
-              value: { type: Type.STRING },
-              comment: { type: Type.STRING },
+              name: { type: Type.STRING, description: "NO N/A" },
+              value: { type: Type.STRING, description: "NO N/A" },
+              comment: { type: Type.STRING, description: "NO N/A" },
             },
             required: ["name", "value", "comment"]
           }
@@ -136,32 +142,32 @@ const DEEP_DIVE_SCHEMA: Schema = {
     yieldAnalysis: {
       type: Type.OBJECT,
       properties: {
-        ncdYield: { type: Type.STRING, description: "Issuer NCD Yield (Current/Indicative)" },
-        gSecYield: { type: Type.STRING, description: "Comparable G-Sec Yield (Similar Tenor)" },
-        bankFdYield: { type: Type.STRING, description: "Large Bank FD Yield (Similar Tenor)" },
-        spreadAnalysis: { type: Type.STRING, description: "Explicit credit spread over G-Sec calculation and commentary." },
-        yieldPickup: { type: Type.STRING, description: "Yield pickup over FD calculation." }
+        ncdYield: { type: Type.STRING, description: "Issuer NCD Yield (Current/Indicative). NO N/A." },
+        gSecYield: { type: Type.STRING, description: "Comparable G-Sec Yield (Similar Tenor). NO N/A." },
+        bankFdYield: { type: Type.STRING, description: "Large Bank FD Yield (Similar Tenor). NO N/A." },
+        spreadAnalysis: { type: Type.STRING, description: "Explicit credit spread over G-Sec calculation and commentary. NO N/A." },
+        yieldPickup: { type: Type.STRING, description: "Yield pickup over FD calculation. NO N/A." }
       },
       required: ["ncdYield", "gSecYield", "bankFdYield", "spreadAnalysis", "yieldPickup"]
     },
     swot: {
       type: Type.OBJECT,
       properties: {
-        strengths: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Quantifiable credit strengths (e.g. sovereign linkage)" },
-        weaknesses: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Structural or financial constraints (e.g. leverage)" },
-        opportunities: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Balance-sheet developments improving credit" },
-        threats: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Downside risks and stress scenarios" },
+        strengths: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Quantifiable credit strengths (e.g. sovereign linkage). NO N/A." },
+        weaknesses: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Structural or financial constraints (e.g. leverage). NO N/A." },
+        opportunities: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Balance-sheet developments improving credit. NO N/A." },
+        threats: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Downside risks and stress scenarios. NO N/A." },
       },
       required: ["strengths", "weaknesses", "opportunities", "threats"]
     },
     creditProfile: {
       type: Type.OBJECT,
       properties: {
-        analysis: { type: Type.STRING, description: "Rating rationale, triggers, and leverage analysis." },
-        gnpa: { type: Type.STRING, nullable: true },
-        nnpa: { type: Type.STRING, nullable: true },
+        analysis: { type: Type.STRING, description: "Rating rationale, triggers, and leverage analysis. NO N/A." },
+        gnpa: { type: Type.STRING, description: "NO N/A. Estimate or use '0%' if not applicable." },
+        nnpa: { type: Type.STRING, description: "NO N/A. Estimate or use '0%' if not applicable." },
       },
-      required: ["analysis"]
+      required: ["analysis", "gnpa", "nnpa"]
     },
     annexure: {
       type: Type.OBJECT,
@@ -171,14 +177,14 @@ const DEEP_DIVE_SCHEMA: Schema = {
           items: {
             type: Type.OBJECT,
             properties: {
-              metric: { type: Type.STRING, description: "e.g. Total Income, Interest Exp, PAT, EPS" },
-              fy20: { type: Type.STRING },
-              fy21: { type: Type.STRING },
-              fy22: { type: Type.STRING },
-              fy23: { type: Type.STRING },
-              fy24: { type: Type.STRING },
-              fy25: { type: Type.STRING, description: "FY25 (Actuals if available, or Q3/Q4 Annualized/Estimates)" },
-              ttm: { type: Type.STRING, description: "Latest TTM or Qtr Annualized" },
+              metric: { type: Type.STRING, description: "e.g. Total Income, Interest Exp, PAT, EPS. NO N/A." },
+              fy20: { type: Type.STRING, description: "NO N/A" },
+              fy21: { type: Type.STRING, description: "NO N/A" },
+              fy22: { type: Type.STRING, description: "NO N/A" },
+              fy23: { type: Type.STRING, description: "NO N/A" },
+              fy24: { type: Type.STRING, description: "NO N/A" },
+              fy25: { type: Type.STRING, description: "FY25 (Actuals if available, or Q3/Q4 Annualized/Estimates). NO N/A." },
+              ttm: { type: Type.STRING, description: "Latest TTM or Qtr Annualized. NO N/A." },
             },
             required: ["metric", "fy20", "fy21", "fy22", "fy23", "fy24", "fy25", "ttm"]
           }
@@ -186,14 +192,14 @@ const DEEP_DIVE_SCHEMA: Schema = {
       },
       required: ["pnlStatement"]
     },
-    conclusion: { type: Type.STRING, description: "Final Verdict (Suitable/Not Preferred), Preferred Tenor, Key Monitoring Triggers." },
+    conclusion: { type: Type.STRING, description: "Final Verdict (Suitable/Not Preferred), Preferred Tenor, Key Monitoring Triggers. NO N/A." },
     sources: { 
       type: Type.ARRAY, 
       items: { 
         type: Type.OBJECT,
         properties: {
-            section: { type: Type.STRING, description: "The section name (e.g., Financials, Credit Profile)" },
-            sourceName: { type: Type.STRING, description: "The Name of the Source (e.g., Moneycontrol, BSE, Company Website). NOT A URL." }
+            section: { type: Type.STRING, description: "The section name (e.g., Financials, Credit Profile). NO N/A." },
+            sourceName: { type: Type.STRING, description: "The Name of the Source (e.g., Moneycontrol, BSE, Company Website). NOT A URL. NO N/A." }
         },
         required: ["section", "sourceName"]
       } 
@@ -267,11 +273,12 @@ export const streamChat = async function* (message: string, history: { role: str
       *** AGENT 1 (MARKET EXPLORER) PROTOCOL ***
       WHEN User asks for "live", "upcoming", "latest", "available" NCDs or "market scan":
       1. ACTION: Perform live 'googleSearch' using preferred sources (NSE/BSE/Chittorgarh/GoldenPi).
-      2. STRICT DATA RULE: Do NOT invent NCDs. You MUST find and provide a specific Issuer Name and a valid ISIN. If official sources are missing this data, attempt to find it from reliable secondary sources.
+      2. STRICT DATA RULE: Do NOT invent NCDs. You MUST find and provide a specific Issuer Name and a valid ISIN. Use live google search to find the exact ISIN. Do NOT output "N/A", "Unavailable", or "Not Disclosed" for ISIN. If you cannot find the ISIN for a specific bond after an exhaustive search, you MUST pick a different bond where you CAN find the ISIN. All fields must have actual data.
       3. OUTPUT:
          - A structured Markdown table is MANDATORY.
          - Columns: | Issuer Name | ISIN | Rating | Coupon | Maturity | Status | ALM Verdict |
          - Rows: Provide AT LEAST 5 distinct options.
+         - CRITICAL: Every single row MUST have a valid ISIN (e.g., INE...). If you write "N/A" in the ISIN column, you have failed.
       4. VERDICT:
          - After the table, clearly state: "🏆 **Top Recommendation:** [Issuer]" with a specific ALM reason.
 
@@ -423,7 +430,7 @@ export const fetchMarketData = async (): Promise<NCDItem[]> => {
   - Allotment Date / Issue Date (DD-MMM-YYYY)
   - Market Type: Primary / Secondary
 
-  **CRITICAL**: You MUST find and provide the specific Issuer Name and a valid ISIN. If official sources are missing this data, attempt to find it from reliable secondary sources. If it is truly unavailable after exhaustive search, indicate "Unavailable" rather than failing the request or omitting the bond.
+  **CRITICAL**: You MUST find and provide the specific Issuer Name and a valid ISIN. Use live google search to find the exact ISIN. Do NOT output "N/A", "Unavailable", or "Not Disclosed" for ISIN. If you cannot find the ISIN for a specific bond after an exhaustive search, you MUST pick a different bond where you CAN find the ISIN. All fields must have actual data. NEVER USE "N/A".
 
   --------------------------------------------------
   STEP 3: INVESTMENT FILTERING (CRITICAL)
@@ -494,12 +501,28 @@ export const fetchMarketData = async (): Promise<NCDItem[]> => {
         }
         const parsed = JSON.parse(cleanedText);
         if (Array.isArray(parsed)) {
-            return parsed.length > 0 ? parsed as NCDItem[] : FALLBACK_NCDS;
+            const validItems = (parsed as NCDItem[]).filter(item => 
+                item.isin && 
+                item.isin.toUpperCase() !== "N/A" && 
+                item.isin.toUpperCase() !== "UNAVAILABLE" &&
+                item.isin.toUpperCase() !== "NOT DISCLOSED" &&
+                item.isin.toUpperCase() !== "TBD" &&
+                item.isin.trim() !== ""
+            );
+            return validItems.length > 0 ? validItems : FALLBACK_NCDS;
         } else if (parsed && typeof parsed === 'object') {
             // Find the first array property
             for (const key in parsed) {
                 if (Array.isArray(parsed[key])) {
-                    return parsed[key].length > 0 ? parsed[key] as NCDItem[] : FALLBACK_NCDS;
+                    const validItems = (parsed[key] as NCDItem[]).filter(item => 
+                        item.isin && 
+                        item.isin.toUpperCase() !== "N/A" && 
+                        item.isin.toUpperCase() !== "UNAVAILABLE" &&
+                        item.isin.toUpperCase() !== "NOT DISCLOSED" &&
+                        item.isin.toUpperCase() !== "TBD" &&
+                        item.isin.trim() !== ""
+                    );
+                    return validItems.length > 0 ? validItems : FALLBACK_NCDS;
                 }
             }
         }
@@ -631,6 +654,8 @@ export const generateDeepDiveReport = async (issuerOrContext: string | NCDItem):
   You are Agent 2: Deep Dive Analyser.
   Prepare an **EXTENSIVE, DECISION-READY INVESTMENT MEMO** for: "${issuerName}".
   Your memo must be suitable for an Insurance Investment Committee and strictly adhere to ALM discipline.
+
+  **CRITICAL**: You MUST use live google search to fetch all correct and full information regarding the NCD and the issuer. NO information can be missing or 'not available'. If a specific data point is hard to find, you must search deeper until you find it or provide a highly accurate estimate based on available financial data. Do NOT output 'N/A', 'Not Available', 'Not Disclosed', or 'Unavailable'. Every single field in the JSON schema must be populated with real, accurate data. NEVER USE "N/A".
 
   ${preConditionPrompt}
 
